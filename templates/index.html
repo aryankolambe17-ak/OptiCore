@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OptiCore | Engineering Optimisation Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="mark">O</span>
+      <span>OPTICORE</span>
+      <span class="subbrand">ENGINEERING OPTIMISATION STUDIO</span>
+    </a>
+    <div class="topbar-actions">
+      <span class="status"><i></i> SYMPY &amp; NUMPY ENGINE</span>
+      <button type="button" id="pdfBtn" class="btn-secondary">GENERATE PDF REPORT</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="eyebrow">APPLIED CALCULUS / ENGINEERING OPTIMISATION WORKSPACE</div>
+      <h1>Turn derivatives into <em>optimal engineering designs.</em></h1>
+      <p>
+        Single unified optimisation studio for five 3D geometries, three engineering case studies,
+        same-volume comparisons, calculus derivations, sensitivity plots, and exportable reports.
+      </p>
+    </section>
+
+    <!-- CENTRAL 3-COLUMN WORKSPACE -->
+    <section class="workspace">
+      <!-- LEFT: DESIGN CONTROLS -->
+      <aside class="panel controls-panel">
+        <div class="panel-kicker">01 / DESIGN CONTROLS</div>
+        <h2>Model &amp; Parameters</h2>
+
+        <div class="field-group">
+          <label for="modeSelect">Workspace Mode</label>
+          <select id="modeSelect">
+            <option value="shape">Geometrical Shape Module (5 Shapes)</option>
+            <option value="case">Engineering Case Studies (3 Cases)</option>
+            <option value="compare">Shape Comparison (Equal Volume)</option>
+          </select>
+        </div>
+
+        <div class="field-group" id="shapeSelectorGroup">
+          <label for="shapeSelect">Geometry</label>
+          <select id="shapeSelect">
+            <option value="cylinder">Closed Cylinder (Min Area, Fixed V)</option>
+            <option value="cuboid">Closed Cuboid (Min Area, Fixed V)</option>
+            <option value="sphere">Sphere (Specified V)</option>
+            <option value="cone">Closed Cone (Min Area, Fixed V)</option>
+            <option value="hemisphere">Closed Hemisphere (Specified V)</option>
+          </select>
+        </div>
+
+        <div class="field-group" id="caseSelectorGroup" style="display:none;">
+          <label for="caseSelect">Engineering Case Study</label>
+          <select id="caseSelect">
+            <option value="cylinder_vessel">1. Material-Efficient Cylindrical Vessel</option>
+            <option value="pressure_vessel">2. Pressure Vessel Thickness (Educational)</option>
+            <option value="fluid_flow">3. Fluid Flow Optimisation (Hagen–Poiseuille)</option>
+          </select>
+        </div>
+
+        <!-- Standard Volume & Cost Inputs -->
+        <div id="volumeControls">
+          <div class="field-group">
+            <label for="volumeInput">Target Volume <span>V (m³)</span></label>
+            <div class="input-wrap">
+              <input id="volumeInput" type="number" step="any" min="0.0001" max="1000000" value="1.0" />
+              <b>m³</b>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <div class="slider-row">
+              <label for="volumeSlider">Log Volume Slider</label>
+              <strong id="sliderReadout">1.0000 m³</strong>
+            </div>
+            <input id="volumeSlider" type="range" min="-3" max="3" step="0.01" value="0" />
+            <div class="slider-scale"><span>0.001 m³</span><span>1000 m³</span></div>
+          </div>
+
+          <div class="field-group" id="customRadiusGroup">
+            <label for="customRadiusInput">Custom Cylinder Radius <span>r_custom (m)</span></label>
+            <div class="input-wrap">
+              <input id="customRadiusInput" type="number" step="any" min="0.0001" value="0.65" />
+              <b>m</b>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="costInput">Material Unit Cost <span>(₹ / m²)</span></label>
+            <div class="input-wrap">
+              <input id="costInput" type="number" step="any" min="0.01" value="500" />
+              <b>₹/m²</b>
+            </div>
+          </div>
+        </div>
+
+        <!-- Case Study 2 Controls -->
+        <div id="pressureControls" style="display:none;">
+          <div class="field-group">
+            <label for="pvRadius">Internal Radius r (m)</label>
+            <div class="input-wrap"><input id="pvRadius" type="number" step="any" min="0.01" value="0.5" /><b>m</b></div>
+          </div>
+          <div class="field-group">
+            <label for="pvPressure">Internal Pressure P (kPa)</label>
+            <div class="input-wrap"><input id="pvPressure" type="number" step="any" min="0.1" value="1000" /><b>kPa</b></div>
+          </div>
+          <div class="field-group">
+            <label for="pvStress">Allowable Stress σ_allow (MPa)</label>
+            <div class="input-wrap"><input id="pvStress" type="number" step="any" min="1" value="120" /><b>MPa</b></div>
+          </div>
+          <div class="field-group">
+            <label for="pvLength">Shell Length L (m)</label>
+            <div class="input-wrap"><input id="pvLength" type="number" step="any" min="0.05" value="2.0" /><b>m</b></div>
+          </div>
+          <div class="field-group">
+            <label for="pvCostKg">Material Cost (₹ / kg)</label>
+            <div class="input-wrap"><input id="pvCostKg" type="number" step="any" min="0.1" value="150" /><b>₹/kg</b></div>
+          </div>
+        </div>
+
+        <!-- Case Study 3 Controls -->
+        <div id="flowControls" style="display:none;">
+          <div class="field-group">
+            <label for="flowRate">Required Flow Rate Q (L/s)</label>
+            <div class="input-wrap"><input id="flowRate" type="number" step="any" min="0.001" value="5.0" /><b>L/s</b></div>
+          </div>
+          <div class="field-group">
+            <label for="pressureDrop">Pressure Drop ΔP (kPa)</label>
+            <div class="input-wrap"><input id="pressureDrop" type="number" step="any" min="0.01" value="50" /><b>kPa</b></div>
+          </div>
+          <div class="field-group">
+            <label for="viscosity">Dynamic Viscosity μ (mPa·s)</label>
+            <div class="input-wrap"><input id="viscosity" type="number" step="any" min="0.01" value="1.0" /><b>mPa·s</b></div>
+          </div>
+          <div class="field-group">
+            <label for="pipeLength">Pipe Length L (m)</label>
+            <div class="input-wrap"><input id="pipeLength" type="number" step="any" min="0.1" value="10.0" /><b>m</b></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="calcBtn" class="btn-primary">CALCULATE ↗</button>
+          <button type="button" id="resetBtn" class="btn-ghost">RESET</button>
+        </div>
+
+        <div id="statusMsg" class="status-msg">Ready.</div>
+        <div id="errorMsg" class="error-msg" role="alert"></div>
+      </aside>
+
+      <!-- CENTRE: 3D MODEL & INTERACTIVE CHARTS -->
+      <section class="panel visual-panel">
+        <div class="panel-kicker">02 / 3D VISUALISATION &amp; GRAPHS</div>
+        <h2 id="visualTitle">Closed Cylinder (Fixed Volume)</h2>
+        <div id="dimReadout" class="dim-strip">Drag to rotate · Scroll to zoom</div>
+
+        <div id="model3D" class="plot-box-3d"></div>
+        <div id="mainChart" class="plot-box-2d"></div>
+        <div id="secondaryChart" class="plot-box-2d"></div>
+      </section>
+
+      <!-- RIGHT: RESULTS, CALCULUS & ENGINEERING ANALYSIS -->
+      <aside class="panel analysis-panel">
+        <div class="panel-kicker">03 / DERIVATION &amp; ANALYSIS</div>
+        <h2>Optimum &amp; Calculus Steps</h2>
+
+        <div id="kpiGrid" class="kpi-grid"></div>
+        <div id="comparisonBox" class="sub-block"></div>
+        <div id="interpretationBox" class="sub-block"></div>
+        <div id="derivationBox" class="sub-block"></div>
+        <div id="assumptionsBox" class="sub-block"></div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>OPTICORE ENGINEERING OPTIMISATION STUDIO</span>
+    <span>FIRST-YEAR APPLIED CALCULUS PROJECT · FLASK + SYMPY + PLOTLY</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/geometry.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/visualisation.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
